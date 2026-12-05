@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <h2>{{ exam.title }} &mdash; {{ exam.subject }}</h2>
+  <p><strong>Time left: <span id="timer">{{ exam.duration_minutes }}:00</span></strong>
+  &middot; {{ exam.questions | length }} question(s)
+  &middot; {{ exam.questions | sum(attribute='marks') }} mark(s) total</p>
+  <p class="help">The exam submits automatically when the timer reaches zero. Unanswered questions score zero.</p>
+</div>
+
+<div class="card">
+  <form id="exam-form" method="post" action="{{ url_for('exam_submit', record_id=exam.id) }}">
+    <div class="field">
+      <label for="student_name">Your name</label>
+      <input type="text" id="student_name" name="student_name" required>
+    </div>
+    {% for q in exam.questions %}
+    <h3>Q{{ loop.index }} ({{ q.marks }} mark{{ 's' if q.marks != 1 else '' }}) &mdash; {{ q.text }}</h3>
+    {% for option in q.options %}
+    <label style="font-weight: normal; display: block; margin-bottom: 6px;">
+      <input type="radio" name="q_{{ q.id }}" value="{{ loop.index0 }}" required> {{ option }}
+    </label>
+    {% endfor %}
+    {% endfor %}
+    <button class="btn" type="submit">Submit exam</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var remaining = {{ exam.duration_minutes }} * 60;
+  var timer = document.getElementById("timer");
+  var form = document.getElementById("exam-form");
+  function tick() {
+    var m = Math.floor(remaining / 60);
+    var s = remaining % 60;
+    timer.textContent = m + ":" + (s < 10 ? "0" : "") + s;
+    if (remaining <= 0) {
+      form.submit();
+      return;
+    }
+    remaining -= 1;
+    setTimeout(tick, 1000);
+  }
+  tick();
+})();
+</script>
+{% endblock %}
